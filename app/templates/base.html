@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Risk Triage{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="h-full text-slate-200 antialiased">
+  <div class="min-h-full flex">
+    <!-- Sidebar -->
+    <aside class="w-56 shrink-0 border-r border-slate-800 bg-slate-900/60 p-4">
+      <div class="mb-8">
+        <div class="text-lg font-semibold text-white">Risk Triage</div>
+        <div class="text-xs text-slate-500">Onboarding Control Plane</div>
+      </div>
+      <nav class="space-y-1 text-sm">
+        <a href="/dashboard/" class="block rounded-md px-3 py-2 text-slate-300 hover:bg-slate-800 hover:text-white">Escalation Queue</a>
+        <a href="/api/v1/reviews/escalated" class="block rounded-md px-3 py-2 text-slate-500 hover:bg-slate-800 hover:text-white">JSON API</a>
+      </nav>
+      <div class="mt-8 border-t border-slate-800 pt-4 text-xs text-slate-500">
+        {% if reviewer_id %}
+          Signed in as <span class="text-slate-300 font-medium">{{ reviewer_id }}</span>
+          <a href="/dashboard/logout" class="block mt-2 text-slate-400 hover:text-red-400">Sign out</a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 overflow-y-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

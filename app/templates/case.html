@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ case.legal_entity_name }} — Risk Triage{% endblock %}
+{% block content %}
+<div class="p-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Left: case info + agent review -->
+  <div class="lg:col-span-2 space-y-6">
+    <div>
+      <a href="/dashboard/" class="text-xs text-slate-500 hover:text-slate-300">&larr; Back to queue</a>
+      <h1 class="mt-2 text-2xl font-semibold text-white">{{ case.legal_entity_name }}</h1>
+      <div class="mt-1 text-sm text-slate-400">
+        {{ case.applicant_name }} &middot; {{ case.country_code }} &middot; {{ case.registration_number }}
+      </div>
+    </div>
+
+    <!-- Application facts -->
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-sm font-medium uppercase tracking-wide text-slate-500 mb-4">Application</h2>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <dt class="text-slate-500">Application ID</dt>
+        <dd class="text-slate-200 font-mono text-xs break-all">{{ case.application_id }}</dd>
+
+        <dt class="text-slate-500">Website</dt>
+        <dd class="text-slate-200">{{ case.website_domain or '—' }}</dd>
+
+        <dt class="text-slate-500">Requested limit</dt>
+        <dd class="text-slate-200 tabular-nums">${{ '{:,.2f}'.format(case.requested_limit_usd) }}</dd>
+
+        <dt class="text-slate-500">Document</dt>
+        <dd class="text-slate-200 font-mono text-xs break-all">{{ case.document_url }}</dd>
+
+        <dt class="text-slate-500">Status</dt>
+        <dd class="text-slate-200">{{ case.status }}</dd>
+
+        <dt class="text-slate-500">Created</dt>
+        <dd class="text-slate-200">{{ case.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+      </dl>
+    </section>
+
+    <!-- Latest agent review -->
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-sm font-medium uppercase tracking-wide text-slate-500 mb-4">Latest Agent Review</h2>
+      {% if review %}
+        <div class="flex flex-wrap gap-4 mb-4">
+          {% set rs = review.risk_score or 'unknown' %}
+          <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium
+            {% if rs == 'critical' %}bg-red-950 text-red-300 border border-red-900
+            {% elif rs == 'high' %}bg-orange-950 text-orange-300 border border-orange-900
+            {% elif rs == 'medium' %}bg-yellow-950 text-yellow-300 border border-yellow-900
+            {% elif rs == 'low' %}bg-slate-800 text-slate-300 border border-slate-700
+            {% else %}bg-slate-800 text-slate-400 border border-slate-700{% endif %}">
+            Risk: {{ rs }}
+          </span>
+          <span class="inline-flex items-center rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">
+            Confidence: {{ '%.2f'|format(review.confidence_score) }}
+          </span>
+          <span class="inline-flex items-center rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-400 font-mono">
+            {{ review.model_version }}
+          </span>
+        </div>
+
+        {% if review.policy_violations %}
+        <div class="mb-4">
+          <div class="text-xs font-medium uppercase tracking-wide text-slate-500 mb-2">Policy Violations</div>
+          <div class="flex flex-wrap gap-2">
+            {% for v in review.policy_violations %}
+            <span class="rounded-md bg-red-950/60 border border-red-900 px-2 py-1 text-xs text-red-300 font-mono">{{ v }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <div>
+          <div class="text-xs font-medium uppercase tracking-wide text-slate-500 mb-2">Case Memo</div>
+          <pre class="whitespace-pre-wrap rounded-lg bg-slate-950 border border-slate-800 p-4 text-sm text-slate-300 font-sans">{{ review.case_memo }}</pre>
+        </div>
+
+        <details class="mt-4">
+          <summary class="cursor-pointer text-xs text-slate-500 hover:text-slate-300">Extracted facts (JSON)</summary>
+          <pre class="mt-2 whitespace-pre-wrap rounded-lg bg-slate-950 border border-slate-800 p-4 text-xs text-slate-400 font-mono overflow-x-auto">{{ review.extracted_facts | tojson(indent=2) }}</pre>
+        </details>
+      {% else %}
+        <p class="text-slate-500 text-sm">No agent review recorded yet.</p>
+      {% endif %}
+    </section>
+
+    <!-- Prior human decisions -->
+    {% if prior_decisions %}
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-sm font-medium uppercase tracking-wide text-slate-500 mb-4">Prior Decisions</h2>
+      <div class="space-y-3">
+        {% for d in prior_decisions %}
+        <div class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-medium text-slate-200">{{ d.reviewer_id }}</span>
+            <span class="text-slate-600">·</span>
+            <span class="{% if d.final_status == 'human_approved' %}text-emerald-400{% else %}text-red-400{% endif %}">{{ d.final_status }}</span>
+            <span class="text-slate-600">·</span>
+            <span class="text-xs text-slate-500">{{ d.decided_at.strftime('%Y-%m-%d %H:%M') }}</span>
+          </div>
+          <div class="text-xs text-slate-500 font-mono">{{ d.override_reason_code }}</div>
+          {% if d.reviewer_notes %}<div class="mt-1 text-slate-400">{{ d.reviewer_notes }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <!-- Right: decision form -->
+  <aside class="lg:col-span-1">
+    <div class="sticky top-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <h2 class="text-sm font-medium uppercase tracking-wide text-slate-500 mb-4">Decision</h2>
+      {% if error %}
+      <div class="mb-4 rounded-md border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="/dashboard/case/{{ case.application_id }}/decide" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1" for="reason_code">Reason code</label>
+          <select id="reason_code" name="reason_code" required
+                  class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200">
+            <optgroup label="Approval reasons">
+              {% for code, label in approval_codes %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </optgroup>
+            <optgroup label="Rejection reasons">
+              {% for code, label in rejection_codes %}
+              <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1" for="notes">Notes (min 10 chars)</label>
+          <textarea id="notes" name="notes" rows="5" required minlength="10" maxlength="2000"
+                    class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    placeholder="Reasoning for this decision..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="submit" name="decision" value="human_approved"
+                  class="rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500">
+            Approve
+          </button>
+          <button type="submit" name="decision" value="human_rejected"
+                  class="rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-500">
+            Reject
+          </button>
+        </div>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}

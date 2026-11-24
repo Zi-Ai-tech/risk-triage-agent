@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Escalation Queue — Risk Triage{% endblock %}
+{% block content %}
+<div class="p-8">
+  <div class="flex items-end justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-semibold text-white">Escalation Queue</h1>
+      <p class="text-sm text-slate-400 mt-1">{{ cases|length }} application{{ '' if cases|length == 1 else 's' }} awaiting human review</p>
+    </div>
+    <form method="get" class="flex gap-2 items-center text-sm">
+      <label class="text-slate-400">Risk:</label>
+      <select name="risk" onchange="this.form.submit()"
+              class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200">
+        <option value="" {% if not risk_filter %}selected{% endif %}>All</option>
+        {% for r in ['critical','high','medium','low'] %}
+        <option value="{{ r }}" {% if risk_filter == r %}selected{% endif %}>{{ r|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if not cases %}
+  <div class="rounded-xl border border-slate-800 bg-slate-900 p-12 text-center">
+    <p class="text-slate-400">No escalated cases. The queue is empty.</p>
+  </div>
+  {% else %}
+  <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+    <table class="w-full text-sm">
+      <thead class="border-b border-slate-800 text-left text-xs uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Entity</th>
+          <th class="px-4 py-3">Country</th>
+          <th class="px-4 py-3 text-right">Limit (USD)</th>
+          <th class="px-4 py-3">Risk</th>
+          <th class="px-4 py-3 text-right">Confidence</th>
+          <th class="px-4 py-3">Violations</th>
+          <th class="px-4 py-3">Escalated</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cases %}
+        <tr class="border-t border-slate-800 hover:bg-slate-800/40">
+          <td class="px-4 py-3">
+            <div class="text-slate-100 font-medium">{{ c.legal_entity_name }}</div>
+            <div class="text-xs text-slate-500 font-mono">{{ c.application_id[:8] }}…</div>
+          </td>
+          <td class="px-4 py-3 text-slate-300">{{ c.country_code }}</td>
+          <td class="px-4 py-3 text-right text-slate-200 tabular-nums">{{ '{:,.2f}'.format(c.requested_limit_usd) }}</td>
+          <td class="px-4 py-3">
+            {% set rs = c.risk_score or 'unknown' %}
+            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium
+              {% if rs == 'critical' %}bg-red-950 text-red-300 border border-red-900
+              {% elif rs == 'high' %}bg-orange-950 text-orange-300 border border-orange-900
+              {% elif rs == 'medium' %}bg-yellow-950 text-yellow-300 border border-yellow-900
+              {% elif rs == 'low' %}bg-slate-800 text-slate-300 border border-slate-700
+              {% else %}bg-slate-800 text-slate-400 border border-slate-700{% endif %}">
+              {{ rs }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right text-slate-300 tabular-nums">
+            {{ '%.2f'|format(c.confidence_score) if c.confidence_score is not none else '—' }}
+          </td>
+          <td class="px-4 py-3">
+            {% if c.policy_violations %}
+              <span class="text-red-400 text-xs">{{ c.policy_violations|length }} rule{{ '' if c.policy_violations|length == 1 else 's' }}</span>
+            {% else %}
+              <span class="text-slate-500 text-xs">none</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-400">{{ c.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="px-4 py-3 text-right">
+            <a href="/dashboard/case/{{ c.application_id }}"
+               class="rounded-md bg-slate-800 px-3 py-1 text-xs text-slate-200 hover:bg-slate-700">Review</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

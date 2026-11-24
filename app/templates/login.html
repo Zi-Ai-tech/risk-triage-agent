@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in — Risk Triage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="h-full text-slate-200 antialiased flex items-center justify-center">
+  <div class="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+    <div class="mb-6">
+      <div class="text-xl font-semibold text-white">Risk Triage</div>
+      <div class="text-sm text-slate-400 mt-1">Sign in with your reviewer token</div>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 rounded-md border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="post" action="/dashboard/login" class="space-y-4">
+      <input type="hidden" name="next" value="{{ next_path }}" />
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-1" for="token">API token</label>
+        <input id="token" name="token" type="password" required autofocus
+               class="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+               placeholder="paste your token" />
+      </div>
+      <button type="submit"
+              class="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500 focus:outline-none">
+        Sign in
+      </button>
+    </form>
+  </div>
+</body>
+</html>
